@@ -61,12 +61,7 @@ CREATE TABLE DB2AS.IPC240_CTRL_FOLIO
 
 COMMENT ON TABLE DB2AS.IPC240_CTRL_FOLIO IS
     'Contador atomico de FOLIO segmentado por TIPOPAGO. Se incrementa para evitar condiciones de carrera.';
-```
-```
---==============================================================================
--- TABLA DE CONTROL DE FOLIOS/RECIBOS (crear una sola vez)
---==============================================================================
-```sql
+
 
 CREATE TABLE DB2AS.IPC160_CTRL_RECIBO
     (
@@ -83,6 +78,12 @@ CREATE TABLE DB2AS.IPC160_CTRL_RECIBO
 
 COMMENT ON TABLE DB2AS.IPC160_CTRL_RECIBO IS
     'Contador atomico de RECIBO por FECHA/OFICINA/CAJA/TIPOPAGO. Se incrementa via MERGE en un solo statement para evitar condiciones de carrera.';
+
+```
+
+--==============================================================================
+-- TABLA DE CONTROL DE FOLIOS/RECIBOS (crear una sola vez)
+--==============================================================================
 
 -- NOTA DE COMPATIBILIDAD: "SELECT ... FROM FINAL TABLE (MERGE ...)" es
 -- estándar en DB2 for LUW (9.7+). Si tu motor es DB2 for i (System i /
@@ -105,7 +106,6 @@ COMMENT ON TABLE DB2AS.IPC160_CTRL_RECIBO IS
 --           IMPORTE, DESCRIPCION) -> se replica en IPC170.
 --   IPC170: CAJAID + DESCRIPCION + MONTO + INCISO, todos NOT NULL.
 --==============================================================================
-```sql
 
 
 ### 2. Inicialización Obligatoria de Semillas (Pre-despliegue)
