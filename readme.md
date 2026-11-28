@@ -62,6 +62,51 @@ CREATE TABLE DB2AS.IPC240_CTRL_FOLIO
 COMMENT ON TABLE DB2AS.IPC240_CTRL_FOLIO IS
     'Contador atomico de FOLIO segmentado por TIPOPAGO. Se incrementa para evitar condiciones de carrera.';
 ```
+```
+--==============================================================================
+-- TABLA DE CONTROL DE FOLIOS/RECIBOS (crear una sola vez)
+--==============================================================================
+```sql
+
+CREATE TABLE DB2AS.IPC160_CTRL_RECIBO
+    (
+        FECHA           DATE         NOT NULL,
+        OFICINA         VARCHAR(15)  NOT NULL,
+        CAJA            VARCHAR(50)  NOT NULL,
+        TIPOPAGO        INTEGER      NOT NULL,
+        ULTIMO_RECIBO   INTEGER      NOT NULL DEFAULT 0,
+        CONSTRAINT PK_IPC160_CTRL_RECIBO
+            PRIMARY KEY (FECHA, OFICINA, CAJA, TIPOPAGO)
+    )
+    IN "USERSPACE1"
+    ORGANIZE BY ROW;
+
+COMMENT ON TABLE DB2AS.IPC160_CTRL_RECIBO IS
+    'Contador atomico de RECIBO por FECHA/OFICINA/CAJA/TIPOPAGO. Se incrementa via MERGE en un solo statement para evitar condiciones de carrera.';
+
+-- NOTA DE COMPATIBILIDAD: "SELECT ... FROM FINAL TABLE (MERGE ...)" es
+-- estándar en DB2 for LUW (9.7+). Si tu motor es DB2 for i (System i /
+-- AS/400) y tu versión no soporta FINAL TABLE sobre MERGE, avísame y lo
+-- cambio por el patrón alterno de "UPDATE...intentar primero, si no
+-- afecta filas hacer INSERT capturando SQLSTATE 23505 de llave duplicada
+-- en un loop de reintento" (menos elegante, pero igual de atómico).
+
+--==============================================================================
+-- CONFIRMADO CONTRA DDL REAL:
+--   IPC160: CAJAID identity; FECHA/OFICINA/CAJA/RECIBO/CAJAID = PK;
+--           TOTAL, MONTO, CAMBIO en ese orden (igual que PA_IPC160INS real);
+--           CLAVE y NOMBRE son NOT NULL; CAJAVAL es NOT NULL (por eso el
+--           INSERT usa un valor temporal y el UPDATE posterior lo corrige).
+--   IPC240: PK = (TIPOPAGO, FOLIO, NUMEROPAGO). FOLIO es BIGINT.
+--           CAJAVAL, PAGADA, FECHA_PAGO viven aquí; TOTAL es el monto a
+--           cobrar. NOMBRERECIBO / DIRECCION / DEPENDENCIA se reutilizan
+--           para IPC160.
+--   IPC250: Desglose de la orden (FOLIO, TIPOPAGO, NUMEROPAGO, INCISO,
+--           IMPORTE, DESCRIPCION) -> se replica en IPC170.
+--   IPC170: CAJAID + DESCRIPCION + MONTO + INCISO, todos NOT NULL.
+--==============================================================================
+```sql
+
 
 ### 2. Inicialización Obligatoria de Semillas (Pre-despliegue)
 Antes de ejecutar los procedimientos por primera vez en ambientes de QA o Producción, se debe inyectar la semilla inicial del contador para el trámite general (`14`). De lo contrario, la asignación de folios devolvería un valor `NULL` y provocaría un error `SQL0407N / SQLSTATE=23502`:
